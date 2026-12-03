@@ -1,0 +1,51 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  STAFF
+  MANAGER
+}
+
+enum InquiryStatus {
+  NEW
+  IN_PROGRESS
+  RESOLVED
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  name         String
+  passwordHash String    @map("password_hash")
+  role         UserRole  @default(STAFF)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  inquiries    Inquiry[]
+
+  @@map("users")
+}
+
+model Inquiry {
+  id              String        @id @default(uuid())
+  customerName    String        @map("customer_name")
+  customerContact String        @map("customer_contact")
+  subject         String
+  description     String
+  status          InquiryStatus @default(NEW)
+  version         Int           @default(1)
+  createdById     String        @map("created_by_id")
+  createdBy       User          @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  @@index([createdById])
+  @@index([status])
+  @@index([updatedAt(sort: Desc)])
+  @@map("inquiries")
+}
